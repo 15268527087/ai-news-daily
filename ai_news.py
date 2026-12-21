@@ -149,6 +149,7 @@ KEYWORDS = {
         "文生视频", "gpt", "claude", "gemini", "llama", "qwen", "通义", "豆包", "kimi", "deepseek",
         "文心", "混元", "sora", "grok", "mistral", "o1", "o3", "o4", "opus", "sonnet", "haiku",
         "api", "chatgpt", "copilot", "产品", "功能", "上线", "beta", "app", "端侧",
+        "model", "release", "releases", "open-weight", "open weight", "open-source",
     ],
     "agent": [
         "agent", "智能体", "rag", "检索增强", "mcp", "langchain", "langgraph", "crewai", "autogen",
@@ -281,21 +282,41 @@ def parse_feed(payload: bytes):
     return out
 
 
+# AI4Science 信号：模型/发布类消息命中这些词时，归到「模型与产品发布」而不是泛 Agent
+SCIENCE_WORDS = [
+    "分子", "蛋白", "核酸", "药物", "制药", "化合物", "材料", "化学", "生物",
+    "基因", "气象", "地球科学", "科学计算", "仿真", "物理", "药物设计",
+]
+
+# 发布/产品信号：和 SCIENCE_WORDS 同时出现，说明是"某个领域的模型发布"
+RELEASE_WORDS = ["发布", "开源", "新模型", "开放权重", "上线", "推出", "模型"]
+
+
 def classify(title: str, summary: str, default: str) -> str:
-    blob = f"{title} {summary}".lower()
-    if any(w in blob for w in STRONG_INDUSTRY):
+    text = f"{title} {summary}".lower()
+    head = (title or "").lower()
+    if any(w in text for w in STRONG_INDUSTRY):
         return "industry"
+    # 标题权重加倍：长摘要里堆"部署/评测/落地"这类泛工程词，不该压过标题说的事
     scores = {}
     for cat, words in KEYWORDS.items():
-        score = sum(1 for w in words if w in blob)
-        if score:
-            scores[cat] = score
-    if not scores:
+        in_title = sum(1 for w in words if w in head)
+        in_summary = sum(1 for w in words if w in text)
+        scores[cat] = in_title * 2 + min(in_summary, 4)
+    if any(w in text for w in SCIENCE_WORDS) and any(w in text for w in RELEASE_WORDS):
+        scores["model"] += 3
+    if not any(scores.values()):
         return default
     # 论文源优先保留 paper 归属
     if default == "paper":
         return "paper"
-    return max(scores.items(), key=lambda kv: kv[1])[0]
+    best = max(scores.values())
+    if scores.get(default) == best:      # 同分时留在该源的默认分类
+        return default
+    for cat in ("model", "agent", "paper", "industry"):
+        if scores[cat] == best:
+            return cat
+    return default
 
 
 def looks_ai(title: str, summary: str) -> bool:

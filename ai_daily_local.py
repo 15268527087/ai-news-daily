@@ -634,17 +634,40 @@ def why_note(item: dict) -> str | None:
 
 
 # ---------------------------------------------------------------- 写日报
+def pick_overview(items: list[dict]) -> list[dict]:
+    """速览：每个方向挑 1 条最强的，且跨条目不重复来源；这些条目在分类正文里不再重复出现。"""
+    chosen, links, sources = [], set(), set()
+    for cat in CATEGORY_ORDER:
+        group = [i for i in items if i["category"] == cat]
+        if not group:
+            continue
+        cn = [i for i in group if has_cn(i.get("title", ""))]
+        for cand in pick(cn or group, 3, per_source=1):
+            if cand["link"] in links or cand.get("source") in sources:
+                continue
+            chosen.append(cand)
+            links.add(cand["link"])
+            sources.add(cand.get("source"))
+            break
+    if len(chosen) < 5:
+        for cand in pick(items, 12, per_source=1):
+            if cand["link"] in links:
+                continue
+            chosen.append(cand)
+            links.add(cand["link"])
+            if len(chosen) >= 5:
+                break
+    return chosen[:5]
+
+
 def build_report(payload: dict, day: str, backfill_note: str | None = None) -> str:
     items = payload["items"]
     errors = payload.get("errors", [])
     hours = payload.get("window_hours", 24)
 
-    # 速览优先中文条目（扫读效率），中文不够再用英文补
-    cn_items = [i for i in items if has_cn(i.get("title", ""))]
-    overview = pick(cn_items, 5, per_source=1)
-    if len(overview) < 3:
-        picked = {i["link"] for i in overview}
-        overview += [i for i in pick(items, 8, per_source=1) if i["link"] not in picked][: 5 - len(overview)]
+    # 速览走"每个方向一条"，分类正文会剔除这些条目，避免同一段话读两遍
+    overview = pick_overview(items)
+    in_overview = {i["link"] for i in overview}
     head_lines = [f"> ⚙️ **{MARKER}**：由 `ai_daily_local.py` 规则引擎在本机离线生成，未经大模型挑选与翻译。"]
     if backfill_note:
         head_lines.insert(0, f"> 🔁 {backfill_note}")
@@ -667,7 +690,7 @@ def build_report(payload: dict, day: str, backfill_note: str | None = None) -> s
     lines.append("")
 
     for cat in CATEGORY_ORDER:
-        group = [i for i in items if i["category"] == cat]
+        group = [i for i in items if i["category"] == cat and i["link"] not in in_overview]
         lines += [f"## {CATEGORIES[cat]}", ""]
         if not group:
             lines += ["（本窗口暂无新条目）", ""]
