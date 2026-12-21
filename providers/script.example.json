@@ -1,0 +1,7 @@
+{
+  "_说明": "样例：写稿层是任意自己的脚本/服务（比如内网接口、Claude Code、自建 agent）。复制成 providers/custom.json 后生效。",
+  "writer": "external_script",
+  "task_name": "自定义写稿脚本",
+  "sync_hint": "把写稿脚本的定时触发同步到 {report_time}，它需要读 daily/{date}.raw.md 并写 daily/{date}.md。",
+  "note": "writer 不是 scheduled_task，所以 set-time 只会打印这条通用提示，不做别的动作。"
+}

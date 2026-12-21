@@ -1,0 +1,7 @@
+{
+  "_说明": "样例：把写稿层接到豆包定时任务。想启用就复制成 providers/doubao.json（去掉 .example），不用就保持原样。",
+  "writer": "scheduled_task",
+  "task_name": "豆包定时任务 · AI资讯日报",
+  "sync_hint": "在豆包对话里说一句「把 AI 资讯日报改到 {report_time}」，或让助手改这个定时任务的 schedule。",
+  "note": "默认不启用。豆包负责读 daily/*.raw.md 写中文日报；它缺席时，本地兜底任务会补一份规则版。"
+}

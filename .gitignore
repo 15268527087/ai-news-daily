@@ -1,0 +1,25 @@
+# 本机配置与产出，不入库
+config.json
+
+# 抓取/日报/周报产出（内容版权归各发布方，仓库里不存；样例见 examples/）
+daily/*
+!daily/index.md
+weekly/*
+!weekly/index.md
+logs/
+
+# 写稿层绑定：只提交 *.example.json，真实绑定留在本地
+providers/*.json
+!providers/*.example.json
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# 编辑器 / 系统
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
