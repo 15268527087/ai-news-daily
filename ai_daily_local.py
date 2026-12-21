@@ -1390,6 +1390,13 @@ def cmd_daily(args) -> int:
         info(f"复用当日已抓取的 {payload.get('item_count', 0)} 条数据")
 
     target = DAILY_DIR / f"{day}.md"
+    # 断网时抓取会返回 0 条：宁可不写，也不要产出一份空日报冒充"今天有产出"
+    if not payload.get("items"):
+        info(f"没拿到任何条目（失败源 {len(payload.get('errors') or [])} 个，多半是断网），"
+             f"不生成空日报；已有文件保持原样")
+        print(f"未生成：{target}")
+        print("  网络恢复后重跑：python ai_daily_local.py daily --force")
+        return 5
     if target.exists() and not args.force and looks_like_doubao_report(target):
         info("今天的日报已由外部写稿层生成，本地兜底跳过（要强制覆盖加 --force）")
         print(f"跳过：{target} 已存在且看起来是外部写稿层的产出。")
@@ -1610,6 +1617,21 @@ def cmd_weekly_schedule(args) -> int:
     return 0
 
 
+RESULT_HINTS = {
+    "0": "",
+    "267009": "任务正在运行",
+    "267011": "从未运行过",
+    "267014": "上次运行被手动终止",
+    "3": "全部源抓取失败（多半断网），当天已有数据未覆盖",
+    "4": "抓取条目异常偏少，判定为网络退化，保留了原有数据",
+    "5": "没有可写的数据（断网），未生成日报",
+}
+
+
+def result_hint(code) -> str:
+    return RESULT_HINTS.get(str(code or "").strip(), "非 0 结果码，执行可能失败")
+
+
 def cmd_status(_args) -> int:
     cfg = load_config()
     snap = task_snapshot(cfg)
@@ -1629,7 +1651,9 @@ def cmd_status(_args) -> int:
     print(f"  名称        {local_task_name(cfg)}")
     print(f"  状态        {snap.get('STATE', '未知')}")
     print(f"  下次运行    {snap.get('NEXT', '-')}")
-    print(f"  上次运行    {snap.get('LAST', '-')}（结果码 {snap.get('RESULT', '-')}）")
+    print(f"  上次运行    {snap.get('LAST', '-')}（结果码 {snap.get('RESULT', '-')}"
+          + (f"，{result_hint(snap.get('RESULT'))}" if result_hint(snap.get('RESULT')) else "")
+          + "）")
     if snap.get("EXE"):
         print(f"  解释器      {snap.get('EXE')}")
     if snap.get("ERROR"):

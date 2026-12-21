@@ -736,6 +736,21 @@ def cmd_set_time(args) -> int:
     return 0
 
 
+RESULT_HINTS = {
+    "0": "",
+    "267009": "任务正在运行",
+    "267011": "从未运行过",
+    "267014": "上次运行被手动终止",
+    "3": "全部源抓取失败（多半断网），当天已有数据未覆盖",
+    "4": "抓取条目异常偏少，判定为网络退化，保留了原有数据",
+    "5": "没有可写的数据（断网），未生成日报",
+}
+
+
+def result_hint(code) -> str:
+    return RESULT_HINTS.get(str(code or "").strip(), "非 0 结果码，执行可能失败")
+
+
 def cmd_status(_args) -> int:
     cfg = load_config()
     snap = task_snapshot(cfg)
@@ -760,7 +775,9 @@ def cmd_status(_args) -> int:
     print("本地抓取任务")
     print(f"  状态        {snap.get('STATE', '未知')}")
     print(f"  下次运行    {snap.get('NEXT', '-')}")
-    print(f"  上次运行    {snap.get('LAST', '-')}（结果码 {snap.get('RESULT', '-')}）")
+    print(f"  上次运行    {snap.get('LAST', '-')}（结果码 {snap.get('RESULT', '-')}"
+          + (f"，{result_hint(snap.get('RESULT'))}" if result_hint(snap.get('RESULT')) else "")
+          + "）")
     if snap.get("EXE"):
         print(f"  解释器      {snap.get('EXE')}")
     if snap.get("ERROR"):
@@ -774,6 +791,16 @@ def cmd_status(_args) -> int:
 
 # ----------------------------- CLI -----------------------------
 
+def existing_item_count(day: str) -> int:
+    """当天已有 JSON 的条目数；读不到就算 0。断网时用它判断该不该覆盖。"""
+    path = DATA_DIR / f"{day}.json"
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        return len(data.get("items") or [])
+    except Exception:  # noqa: BLE001
+        return 0
+
+
 def cmd_fetch(args) -> int:
     day = datetime.now().astimezone().strftime("%Y-%m-%d")
     hours = args.hours if args.hours is not None else int(load_config().get("window_hours", 24))
@@ -783,12 +810,27 @@ def cmd_fetch(args) -> int:
     # 分类升序 + 组内时间降序（稳定排序两步走）
     items.sort(key=lambda i: i["published"] or "", reverse=True)
     items.sort(key=lambda i: CATEGORY_ORDER.index(i["category"]))
+
+    # 断网 / 大面积失败时，不要用空文件把当天已有的好数据盖掉
+    prev = existing_item_count(day)
+    if not items and prev:
+        print(f"[2/3] ❌ {len(errors)}/{len(FEEDS)} 个源全部失败，当天已有 {prev} 条存档，"
+              f"本次结果丢弃，保留原文件不动")
+        print("      （断网时属正常：等网络恢复后再跑 fetch，或直接跑 ai_daily_local.py daily 补）")
+        return 3
+    if items and prev >= 20 and len(items) < 10:
+        print(f"[2/3] ⚠ 本次只抓到 {len(items)} 条，当天已有 {prev} 条，判定为网络退化，"
+              f"保留已有数据不动")
+        return 4
     raw_path = write_outputs(items, errors, hours, day)
     print(f"[2/3] 去重后 {len(items)} 条，失败 {len(errors)} 个源")
     if errors:
         for err in errors:
             print(f"      - {err['source']}: {err['error'][:100]}")
     print(f"[3/3] 已写入 {raw_path}")
+    if not items:
+        print(f"      ⚠ 本次 0 条（失败 {len(errors)}/{len(FEEDS)} 个源），多半是断网，网络恢复后重跑 fetch")
+        return 3
     return 0
 
 
