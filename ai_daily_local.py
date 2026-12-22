@@ -142,14 +142,14 @@ except Exception as exc:  # noqa: BLE001
 
 # 精简管线用的源：全部是 AI 垂直源，不需要关键词过滤
 EMBEDDED_FEEDS = [
-    {"name": "量子位", "url": "https://www.qbitai.com/feed", "category": "model", "max": 14},
-    {"name": "InfoQ 中文", "url": "https://www.infoq.cn/feed/ai", "category": "agent", "max": 10},
-    {"name": "MarkTechPost", "url": "https://www.marktechpost.com/feed/", "category": "model", "max": 8},
-    {"name": "TechCrunch AI", "url": "https://techcrunch.com/category/artificial-intelligence/feed/", "category": "industry", "max": 8},
-    {"name": "The Verge AI", "url": "https://www.theverge.com/rss/ai-artificial-intelligence/index.xml", "category": "industry", "max": 8},
-    {"name": "OpenAI News", "url": "https://openai.com/news/rss.xml", "category": "model", "max": 6},
-    {"name": "Google AI Blog", "url": "https://blog.google/technology/ai/rss/", "category": "model", "max": 6},
-    {"name": "arXiv cs.AI", "url": "https://rss.arxiv.org/rss/cs.AI", "category": "paper", "max": 10},
+    {"name": "量子位", "url": "https://www.qbitai.com/feed", "category": "model", "max": 20},
+    {"name": "InfoQ 中文", "url": "https://www.infoq.cn/feed/ai", "category": "agent", "max": 16},
+    {"name": "MarkTechPost", "url": "https://www.marktechpost.com/feed/", "category": "model", "max": 10},
+    {"name": "TechCrunch AI", "url": "https://techcrunch.com/category/artificial-intelligence/feed/", "category": "industry", "max": 12},
+    {"name": "The Verge AI", "url": "https://www.theverge.com/rss/ai-artificial-intelligence/index.xml", "category": "industry", "max": 12},
+    {"name": "OpenAI News", "url": "https://openai.com/news/rss.xml", "category": "model", "max": 8},
+    {"name": "Google AI Blog", "url": "https://blog.google/technology/ai/rss/", "category": "model", "max": 8},
+    {"name": "arXiv cs.AI", "url": "https://rss.arxiv.org/rss/cs.AI", "category": "paper", "max": 20},
 ]
 
 
@@ -435,10 +435,13 @@ def write_raw(items: list[dict], errors: list[dict], hours: int, day: str) -> No
 
 def fetch_now(hours: int, day: str, workers: int = 8) -> dict:
     """抓取并落盘，返回与 ai_news 一致结构的 payload。"""
+    cross = 0
     if HAS_CORE:
         info(f"抓取 {len(core.FEEDS)} 个源（最近 {hours} 小时，主脚本管线）")
         items, errors = core.collect(hours, workers)
         items = core.dedupe(items)
+        # 和主脚本一致：窗口内已在前几天收录过的条目不再重复进清单
+        items, cross = core.drop_seen(items, int(load_config().get("dedupe_days", 2)))
     else:
         info(f"抓取 {len(EMBEDDED_FEEDS)} 个源（最近 {hours} 小时，内置精简管线）")
         items, errors = embedded_collect(hours, workers)
@@ -458,6 +461,8 @@ def fetch_now(hours: int, day: str, workers: int = 8) -> dict:
         "items": items,
         "pipeline": "ai_news" if HAS_CORE else "embedded",
     }
+    if cross:
+        payload["cross_day_dedup"] = cross
     DATA_DIR.mkdir(parents=True, exist_ok=True)
     (DATA_DIR / f"{day}.json").write_text(
         json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
@@ -1368,6 +1373,18 @@ def cmd_daily(args) -> int:
     if not HAS_CORE:
         info(f"提示：未能导入 ai_news.py（{CORE_ERROR}），改用内置精简管线与 {len(EMBEDDED_FEEDS)} 个源")
 
+    # 先看前几天有没有缺档：缺了就用长窗口回补存档，否则 backfill 也没数据可用
+    if HAS_CORE and not getattr(args, "no_catchup", False):
+        try:
+            res = core.catchup_archives(2, quiet=True)
+            for d, n in res.get("filled", []):
+                info(f"补抓 {d} 存档：{n} 条（供补跑日报使用）")
+            if res.get("targets") and not res.get("filled"):
+                info("前几日存档异常，但这次没补到该日期的条目：" +
+                     "；".join(f"{d} {r}" for d, r in res["targets"]))
+        except Exception as exc:  # noqa: BLE001
+            info(f"补抓检查跳过（{type(exc).__name__}: {exc}）")
+
     # 先补前几天漏掉的日报（豆包定时任务超时/没跑时，这里把窟窿填上）
     for res in backfill_reports(getattr(args, "backfill", 2)):
         if res["action"] == "created":
@@ -1729,6 +1746,8 @@ def main() -> int:
     p_daily.add_argument("--model", default=None, help="模型名，默认取 llm.model 或 Ollama 第一个")
     p_daily.add_argument("--backfill", type=int, default=2,
                          help="生成今天之前，先补最近几天漏掉的日报（默认 2 天，0=不补）")
+    p_daily.add_argument("--no-catchup", dest="no_catchup", action="store_true",
+                         help="跳过补跑前的缺档补抓检查")
     p_daily.set_defaults(func=cmd_daily)
 
     p_back = sub.add_parser("backfill", help="补齐最近几天缺失的日报（只用本地存档）")

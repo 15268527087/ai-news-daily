@@ -3,7 +3,8 @@
   "report_time": "20:30",
   "fetch_time": "20:15",
   "gap_minutes": 15,
-  "window_hours": 24,
+  "window_hours": 28,
+  "dedupe_days": 2,
   "task_prefix": "AI资讯日报",
   "python_exe": "",
   "llm": {

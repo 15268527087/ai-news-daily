@@ -72,7 +72,10 @@ DEFAULT_CONFIG = {
     "report_time": "21:30",
     "fetch_time": "21:15",
     "gap_minutes": 15,
-    "window_hours": 24,
+    # 窗口比 24 小时略宽：留出重叠，避免"某天跑晚了/跑早了"在时间轴上撕出缝
+    "window_hours": 28,
+    # 跨天去重：最近 N 天已收录的链接不再进今天的清单（重叠窗口靠它消化）
+    "dedupe_days": 2,
     "task_prefix": TASK_PREFIX_DEFAULT,
 }
 
@@ -91,30 +94,31 @@ CATEGORIES = {
 CATEGORY_ORDER = ["model", "agent", "paper", "industry"]
 
 # name, url, 默认分类, 是否要求命中 AI 关键词(泛科技源用), 单源上限
+# 上限按"一天最多可能发多少条"留量：窗口比 24h 宽，上限太紧会先砍掉昨晚刚发的那批
 FEEDS = [
     # ---- 中文 ----
-    {"name": "量子位", "url": "https://www.qbitai.com/feed", "category": "model", "ai_only": False, "max": 14},
-    {"name": "InfoQ 中文", "url": "https://www.infoq.cn/feed/ai", "category": "agent", "ai_only": False, "max": 10},
-    {"name": "雷锋网", "url": "https://www.leiphone.com/feed", "category": "industry", "ai_only": True, "max": 10},
-    {"name": "36氪", "url": "https://www.36kr.com/feed", "category": "industry", "ai_only": True, "max": 8},
-    {"name": "IT之家", "url": "https://www.ithome.com/rss/", "category": "industry", "ai_only": True, "max": 8},
-    {"name": "钛媒体", "url": "https://www.tmtpost.com/rss.xml", "category": "industry", "ai_only": True, "max": 8},
+    {"name": "量子位", "url": "https://www.qbitai.com/feed", "category": "model", "ai_only": False, "max": 20},
+    {"name": "InfoQ 中文", "url": "https://www.infoq.cn/feed/ai", "category": "agent", "ai_only": False, "max": 16},
+    {"name": "雷锋网", "url": "https://www.leiphone.com/feed", "category": "industry", "ai_only": True, "max": 14},
+    {"name": "36氪", "url": "https://www.36kr.com/feed", "category": "industry", "ai_only": True, "max": 10},
+    {"name": "IT之家", "url": "https://www.ithome.com/rss/", "category": "industry", "ai_only": True, "max": 12},
+    {"name": "钛媒体", "url": "https://www.tmtpost.com/rss.xml", "category": "industry", "ai_only": True, "max": 12},
 
     # ---- 英文 ----
-    {"name": "OpenAI News", "url": "https://openai.com/news/rss.xml", "category": "model", "ai_only": False, "max": 6},
-    {"name": "Google AI Blog", "url": "https://blog.google/technology/ai/rss/", "category": "model", "ai_only": False, "max": 6},
-    {"name": "The Verge AI", "url": "https://www.theverge.com/rss/ai-artificial-intelligence/index.xml", "category": "industry", "ai_only": False, "max": 8},
-    {"name": "TechCrunch AI", "url": "https://techcrunch.com/category/artificial-intelligence/feed/", "category": "industry", "ai_only": False, "max": 8},
-    {"name": "Ars Technica AI", "url": "https://arstechnica.com/ai/feed/", "category": "industry", "ai_only": False, "max": 6},
-    {"name": "Simon Willison", "url": "https://simonwillison.net/atom/everything/", "category": "agent", "ai_only": False, "max": 6},
-    {"name": "Latent Space", "url": "https://www.latent.space/feed", "category": "agent", "ai_only": False, "max": 5},
-    {"name": "MarkTechPost", "url": "https://www.marktechpost.com/feed/", "category": "model", "ai_only": False, "max": 6},
-    {"name": "MIT Tech Review", "url": "https://www.technologyreview.com/feed/", "category": "industry", "ai_only": True, "max": 5},
-    {"name": "Hacker News (AI)", "url": "https://hnrss.org/newest?q=AI+OR+LLM&points=80", "category": "agent", "ai_only": False, "max": 10},
+    {"name": "OpenAI News", "url": "https://openai.com/news/rss.xml", "category": "model", "ai_only": False, "max": 8},
+    {"name": "Google AI Blog", "url": "https://blog.google/technology/ai/rss/", "category": "model", "ai_only": False, "max": 8},
+    {"name": "The Verge AI", "url": "https://www.theverge.com/rss/ai-artificial-intelligence/index.xml", "category": "industry", "ai_only": False, "max": 12},
+    {"name": "TechCrunch AI", "url": "https://techcrunch.com/category/artificial-intelligence/feed/", "category": "industry", "ai_only": False, "max": 12},
+    {"name": "Ars Technica AI", "url": "https://arstechnica.com/ai/feed/", "category": "industry", "ai_only": False, "max": 10},
+    {"name": "Simon Willison", "url": "https://simonwillison.net/atom/everything/", "category": "agent", "ai_only": False, "max": 10},
+    {"name": "Latent Space", "url": "https://www.latent.space/feed", "category": "agent", "ai_only": False, "max": 8},
+    {"name": "MarkTechPost", "url": "https://www.marktechpost.com/feed/", "category": "model", "ai_only": False, "max": 10},
+    {"name": "MIT Tech Review", "url": "https://www.technologyreview.com/feed/", "category": "industry", "ai_only": True, "max": 8},
+    {"name": "Hacker News (AI)", "url": "https://hnrss.org/newest?q=AI+OR+LLM&points=80", "category": "agent", "ai_only": False, "max": 14},
 
     # ---- 论文 ----
-    {"name": "arXiv cs.AI", "url": "https://rss.arxiv.org/rss/cs.AI", "category": "paper", "ai_only": False, "max": 12},
-    {"name": "arXiv cs.LG", "url": "https://rss.arxiv.org/rss/cs.LG", "category": "paper", "ai_only": False, "max": 8},
+    {"name": "arXiv cs.AI", "url": "https://rss.arxiv.org/rss/cs.AI", "category": "paper", "ai_only": False, "max": 24},
+    {"name": "arXiv cs.LG", "url": "https://rss.arxiv.org/rss/cs.LG", "category": "paper", "ai_only": False, "max": 16},
 ]
 
 # 泛科技源过滤：标题/摘要命中这些强 AI 词才保留（英文用词边界，避免 "Blackmagic" 之类误命中）
@@ -390,6 +394,162 @@ def dedupe(items: list[dict]) -> list[dict]:
     return kept
 
 
+# ----------------------------- 跨天去重 / 补抓 -----------------------------
+
+def norm_link(link: str) -> str:
+    """比较链接用的归一化：去协议差异、查询串、尾部斜杠。"""
+    text = (link or "").strip()
+    text = re.sub(r"^https?://", "", text, flags=re.I)
+    return text.split("?")[0].split("#")[0].rstrip("/").lower()
+
+
+def seen_links(days: int = 2) -> dict[str, str]:
+    """最近 N 天（不含今天）已收录的链接 → 首次收录日期。"""
+    out: dict[str, str] = {}
+    if days <= 0 or not DATA_DIR.is_dir():
+        return out
+    today = datetime.now().astimezone().date()
+    for back in range(1, days + 1):
+        day = (today - timedelta(days=back)).strftime("%Y-%m-%d")
+        path = DATA_DIR / f"{day}.json"
+        if not path.exists():
+            continue
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+        except Exception:  # noqa: BLE001
+            continue
+        for item in data.get("items") or []:
+            key = norm_link(item.get("link", ""))
+            if key:
+                out.setdefault(key, day)
+    return out
+
+
+def drop_seen(items: list[dict], days: int = 2) -> tuple[list[dict], int]:
+    """丢掉最近 N 天已经收过的条目，返回 (保留条目, 被丢掉的数量)。"""
+    seen = seen_links(days)
+    if not seen:
+        return items, 0
+    kept = [i for i in items if norm_link(i["link"]) not in seen]
+    return kept, len(items) - len(kept)
+
+
+def archive_health(day: str) -> tuple[bool, str]:
+    """判断某天存档是否健康：缺档 / 条目过少 / 失败源过多都算异常。"""
+    path = DATA_DIR / f"{day}.json"
+    if not path.exists():
+        return False, "缺档"
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except Exception:  # noqa: BLE001
+        return False, "数据文件损坏"
+    count = len(data.get("items") or [])
+    fails = len(data.get("errors") or [])
+    # 已经补抓过的日期不再反复重试：那天可能本来就只发了几条
+    if "补抓" in str(data.get("note") or ""):
+        return True, f"{count} 条（已补抓）"
+    if count < 20:
+        return False, f"仅 {count} 条"
+    if fails > 2:
+        return False, f"失败源 {fails} 个"
+    return True, f"{count} 条"
+
+
+def day_bounds(day: str) -> tuple[datetime, datetime]:
+    """某天在本地时区的时间范围 [当天 00:00, 次日 00:00)。"""
+    tz = datetime.now().astimezone().tzinfo
+    start = datetime.strptime(day, "%Y-%m-%d").replace(tzinfo=tz)
+    return start, start + timedelta(days=1)
+
+
+def items_in_day(items: list[dict], day: str) -> list[dict]:
+    lo, hi = day_bounds(day)
+    picked = []
+    for item in items:
+        iso = item.get("published")
+        if not iso:
+            continue
+        try:
+            when = datetime.fromisoformat(iso).astimezone(lo.tzinfo)
+        except Exception:  # noqa: BLE001
+            continue
+        if lo <= when < hi:
+            picked.append(item)
+    return picked
+
+
+def merge_items(old: list[dict], new: list[dict]) -> list[dict]:
+    """按链接合并，保留旧条目的分类与摘要，新条目补在后面。"""
+    keys = {norm_link(i.get("link", "")) for i in old}
+    merged = list(old)
+    for item in new:
+        key = norm_link(item.get("link", ""))
+        if key and key not in keys:
+            keys.add(key)
+            merged.append(item)
+    return merged
+
+
+def catchup_archives(days: int = 2, dry_run: bool = False, quiet: bool = False) -> dict:
+    """前几天存档缺档/异常时，用更长的窗口补抓，把缺口写回对应日期的 raw + json。
+
+    只补"发布于那一天"的条目，不动已经正常的日期，也不覆盖已有条目。
+    """
+    result = {"checked": [], "targets": [], "filled": [], "skipped": True, "error": None}
+    today = datetime.now().astimezone().date()
+    for back in range(1, days + 1):
+        day = (today - timedelta(days=back)).strftime("%Y-%m-%d")
+        ok, note = archive_health(day)
+        result["checked"].append((day, ok, note))
+        if not ok:
+            result["targets"].append((day, note))
+    if not result["targets"]:
+        return result
+    result["skipped"] = False
+
+    oldest = datetime.strptime(result["targets"][-1][0], "%Y-%m-%d").replace(
+        tzinfo=datetime.now().astimezone().tzinfo)
+    span = datetime.now().astimezone() - oldest
+    hours = min(int(span.total_seconds() // 3600) + 2, days * 24 + 30)
+    if hours < 26:
+        hours = 26
+    if not quiet:
+        print(f"补抓：{len(result['targets'])} 天记录异常，回补 {hours} 小时窗口…")
+    try:
+        items, errors = collect(hours)
+    except Exception as exc:  # noqa: BLE001
+        result["error"] = f"{type(exc).__name__}: {exc}"
+        return result
+    items = dedupe(items)
+
+    for day, reason in result["targets"]:
+        part = items_in_day(items, day)
+        path = DATA_DIR / f"{day}.json"
+        old_items = []
+        if path.exists():
+            try:
+                old_items = json.loads(path.read_text(encoding="utf-8")).get("items") or []
+            except Exception:  # noqa: BLE001
+                old_items = []
+        part = merge_items(old_items, part)
+        if not part:
+            if not quiet:
+                print(f"  {day}：{reason}，这次也没补到该日期的条目")
+            continue
+        if dry_run:
+            if not quiet:
+                print(f"  {day}：{reason} →（演练）可补成 {len(part)} 条")
+            continue
+        write_outputs(part, errors, hours, day,
+                      note=f"补抓 {day}（原记录：{reason}）；窗口 {hours} 小时")
+        result["filled"].append((day, len(part)))
+        if not quiet:
+            print(f"  {day}：{reason} → 已补成 {len(part)} 条")
+    if not result["filled"] and not result["error"]:
+        result["error"] = "补抓未产生新条目"
+    return result
+
+
 def local_dt(iso: str | None, fmt: str) -> str:
     if not iso:
         return "时间未知"
@@ -401,7 +561,8 @@ def local_dt(iso: str | None, fmt: str) -> str:
 
 # ----------------------------- 输出 -----------------------------
 
-def write_outputs(items: list[dict], errors: list[dict], hours: int, day: str) -> Path:
+def write_outputs(items: list[dict], errors: list[dict], hours: int, day: str,
+                  note: str = "", cross_dedup: int | None = None) -> Path:
     DAILY_DIR.mkdir(parents=True, exist_ok=True)
     DATA_DIR.mkdir(parents=True, exist_ok=True)
     now_local = datetime.now().astimezone()
@@ -418,6 +579,10 @@ def write_outputs(items: list[dict], errors: list[dict], hours: int, day: str) -
         "errors": errors,
         "items": items,
     }
+    if cross_dedup is not None:
+        payload["cross_day_dedup"] = cross_dedup
+    if note:
+        payload["note"] = note
     json_path = DATA_DIR / f"{day}.json"
     json_path.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
 
@@ -426,8 +591,12 @@ def write_outputs(items: list[dict], errors: list[dict], hours: int, day: str) -
         "",
         f"> 抓取时间 {now_local.strftime('%Y-%m-%d %H:%M')} ｜ 时间窗口最近 {hours} 小时 ｜ "
         f"源 {len(FEEDS)} 个 ｜ 去重后 {len(items)} 条",
-        "",
     ]
+    if cross_dedup:
+        lines.append(f"> 跨天去重：剔除最近 {load_config().get('dedupe_days', 2)} 天已收录的 {cross_dedup} 条")
+    if note:
+        lines.append(f"> 🔁 {note}")
+    lines.append("")
     for cat in CATEGORY_ORDER:
         group = [i for i in items if i["category"] == cat]
         lines.append(f"## {CATEGORIES[cat]}（{len(group)}）")
@@ -453,6 +622,9 @@ def write_outputs(items: list[dict], errors: list[dict], hours: int, day: str) -
     return raw_path
 
 
+LINK_RE = re.compile(r"\[([^\]]+)\]\(([^)]+)\)")
+
+
 def update_index(day: str, total: int, counts: dict) -> None:
     index_path = DAILY_DIR / "index.md"
     header = ["| 日期 | 条目 | 模型产品 | Agent/RAG | 论文 | 行业 | 文件 |", "| --- | --- | --- | --- | --- | --- | --- |"]
@@ -462,9 +634,26 @@ def update_index(day: str, total: int, counts: dict) -> None:
             m = re.match(r"^\|\s*(\d{4}-\d{2}-\d{2})\s*\|", line)
             if m:
                 rows[m.group(1)] = line
+
+    # 保留这一行原有的「文件」列链接（日报 / 规则版 / 旧版…），只把原始清单补上
+    old_cell = ""
+    if day in rows:
+        cells = [c.strip() for c in rows[day].strip().strip("|").split("|")]
+        old_cell = cells[-1] if cells else ""
+    links = {name: target for name, target in LINK_RE.findall(old_cell)}
+    links["原始清单"] = f"{day}.raw.md"
+    order = [name for name, _ in LINK_RE.findall(old_cell)]
+    for name in links:
+        if name not in order:
+            order.append(name)
+    if "日报" in order:
+        order.remove("日报")
+        order.insert(0, "日报")
+    cell = " · ".join(f"[{name}]({links[name]})" for name in order)
+
     rows[day] = (
         f"| {day} | {total} | {counts.get('model', 0)} | {counts.get('agent', 0)} | "
-        f"{counts.get('paper', 0)} | {counts.get('industry', 0)} | [原始清单]({day}.raw.md) |"
+        f"{counts.get('paper', 0)} | {counts.get('industry', 0)} | {cell} |"
     )
     body = [rows[d] for d in sorted(rows, reverse=True)]
     index_path.write_text("\n".join(["# AI 资讯归档索引", ""] + header + body + [""]), encoding="utf-8")
@@ -494,7 +683,8 @@ def save_config(cfg: dict) -> None:
         "report_time": cfg["report_time"],
         "fetch_time": cfg["fetch_time"],
         "gap_minutes": cfg.get("gap_minutes", 15),
-        "window_hours": cfg.get("window_hours", 24),
+        "window_hours": cfg.get("window_hours", 28),
+        "dedupe_days": cfg.get("dedupe_days", 2),
         "python_exe": cfg.get("python_exe", ""),
         "task_prefix": task_prefix(cfg),
         "note": "report_time 为日报的目标时间（若你有外部写稿层，如定时任务或自建脚本，保持与它一致）；"
@@ -636,7 +826,7 @@ def ensure_task(hhmm: str, window_hours: int, cfg: dict, force_rebuild: bool = F
     py_exe = gui_python(pick_python(None if force_rebuild else snap.get("EXE"), cfg))
     code, out = run_powershell(
         f"$action = New-ScheduledTaskAction -Execute '{py_exe}' "
-        f"-Argument '\"{script_path}\" fetch --hours {window_hours}' -WorkingDirectory '{BASE_DIR}'\n"
+        f"-Argument '\"{script_path}\" fetch' -WorkingDirectory '{BASE_DIR}'\n"
         f"$trigger = New-ScheduledTaskTrigger -Daily -At '{hhmm}'\n"
         "$settings = New-ScheduledTaskSettingsSet -StartWhenAvailable "
         "-ExecutionTimeLimit (New-TimeSpan -Minutes 20) -MultipleInstances IgnoreNew\n"
@@ -758,7 +948,8 @@ def cmd_status(_args) -> int:
     print(f"  日报时间    {cfg.get('report_time')}   ← 写稿层目标时间（可选）")
     print(f"  抓取时间    {cfg.get('fetch_time')}   ← 本地 Windows 计划任务")
     print(f"  提前量      {cfg.get('gap_minutes')} 分钟")
-    print(f"  时间窗口    {cfg.get('window_hours')} 小时")
+    print(f"  时间窗口    {cfg.get('window_hours')} 小时（比 24 小时略宽，留重叠防漏）")
+    print(f"  跨天去重    {cfg.get('dedupe_days', 2)} 天（重叠窗口里已收录的条目不再进清单）")
     print(f"  任务前缀    {task_prefix(cfg)}   ← 任务名：「{task_name(cfg)}」等")
     provider = load_provider()
     llm = cfg.get("llm") or {}
@@ -802,36 +993,86 @@ def existing_item_count(day: str) -> int:
 
 
 def cmd_fetch(args) -> int:
+    cfg = load_config()
     day = datetime.now().astimezone().strftime("%Y-%m-%d")
-    hours = args.hours if args.hours is not None else int(load_config().get("window_hours", 24))
-    print(f"[1/3] 抓取 {len(FEEDS)} 个源（最近 {hours} 小时）...")
+    hours = args.hours if args.hours is not None else int(cfg.get("window_hours", 28))
+    dedupe_days = args.dedupe_days if args.dedupe_days is not None else int(cfg.get("dedupe_days", 2))
+    print(f"[1/4] 抓取 {len(FEEDS)} 个源（最近 {hours} 小时）...")
     items, errors = collect(hours, args.workers)
     items = dedupe(items)
+    fetched = len(items)          # 跨天去重前的条数，用来判断"是不是断网/退化"
     # 分类升序 + 组内时间降序（稳定排序两步走）
     items.sort(key=lambda i: i["published"] or "", reverse=True)
     items.sort(key=lambda i: CATEGORY_ORDER.index(i["category"]))
 
     # 断网 / 大面积失败时，不要用空文件把当天已有的好数据盖掉
     prev = existing_item_count(day)
-    if not items and prev:
-        print(f"[2/3] ❌ {len(errors)}/{len(FEEDS)} 个源全部失败，当天已有 {prev} 条存档，"
+    if not fetched and prev:
+        print(f"[2/4] ❌ {len(errors)}/{len(FEEDS)} 个源全部失败，当天已有 {prev} 条存档，"
               f"本次结果丢弃，保留原文件不动")
         print("      （断网时属正常：等网络恢复后再跑 fetch，或直接跑 ai_daily_local.py daily 补）")
         return 3
-    if items and prev >= 20 and len(items) < 10:
-        print(f"[2/3] ⚠ 本次只抓到 {len(items)} 条，当天已有 {prev} 条，判定为网络退化，"
+    if fetched and prev >= 20 and fetched < 10:
+        print(f"[2/4] ⚠ 本次只抓到 {fetched} 条，当天已有 {prev} 条，判定为网络退化，"
               f"保留已有数据不动")
         return 4
-    raw_path = write_outputs(items, errors, hours, day)
-    print(f"[2/3] 去重后 {len(items)} 条，失败 {len(errors)} 个源")
+
+    # 跨天去重：窗口比一天宽，重叠部分靠这里消化，避免同一条新闻连着两天进日报
+    cross = 0
+    if dedupe_days > 0:
+        items, cross = drop_seen(items, dedupe_days)
+
+    raw_path = write_outputs(items, errors, hours, day, cross_dedup=cross)
+    print(f"[2/4] 去重后 {len(items)} 条"
+          + (f"（跨天去重 {cross} 条）" if cross else "")
+          + f"，失败 {len(errors)} 个源")
     if errors:
         for err in errors:
             print(f"      - {err['source']}: {err['error'][:100]}")
-    print(f"[3/3] 已写入 {raw_path}")
-    if not items:
+    print(f"[3/4] 已写入 {raw_path}")
+    if not fetched:
         print(f"      ⚠ 本次 0 条（失败 {len(errors)}/{len(FEEDS)} 个源），多半是断网，网络恢复后重跑 fetch")
         return 3
+
+    # 补抓：前几天缺档/条目异常时，用更长窗口回填，免得那一整天永久空掉
+    if getattr(args, "no_catchup", False):
+        print("[4/4] 补抓：已跳过（--no-catchup）")
+    else:
+        try:
+            res = catchup_archives(max(dedupe_days, 1), quiet=True)
+            if res["filled"]:
+                print("[4/4] 补抓：" + "，".join(f"{d} 补回 {n} 条" for d, n in res["filled"]))
+            elif res["skipped"]:
+                print("[4/4] 补抓检查：最近两日存档正常")
+            else:
+                detail = "；".join(f"{d} {r}" for d, r in res["targets"])
+                print(f"[4/4] 补抓：{detail}，本次没补到新条目"
+                      + (f"（{res['error']}）" if res.get("error") else ""))
+        except Exception as exc:  # noqa: BLE001
+            print(f"[4/4] 补抓失败（不影响主流程）：{type(exc).__name__}: {exc}")
     return 0
+
+
+def cmd_catchup(args) -> int:
+    days = args.days
+    res = catchup_archives(days, dry_run=args.dry_run)
+    if res["skipped"]:
+        print(f"补抓检查：最近 {days} 天存档正常，不需要补抓")
+        for day, _ok, note in res["checked"]:
+            print(f"  {day}  {note}")
+        return 0
+    print("检查结果：")
+    for day, ok, note in res["checked"]:
+        print(f"  {day}  {'正常' if ok else '异常：' + note}")
+    if args.dry_run:
+        print("（演练模式，未抓取、未写文件）")
+        return 0
+    if res["filled"]:
+        print("已补抓：" + "，".join(f"{d} {n} 条" for d, n in res["filled"]))
+        print("补出日报：python ai_daily_local.py backfill --days " + str(days))
+        return 0
+    print("没补到可用条目" + (f"：{res['error']}" if res.get("error") else ""))
+    return 3
 
 
 def cmd_feeds(_args) -> int:
@@ -846,9 +1087,17 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="AI 资讯抓取器（RSS 聚合 → Markdown）")
     sub = parser.add_subparsers(dest="cmd", required=True)
     p_fetch = sub.add_parser("fetch", help="抓取并生成当日清单")
-    p_fetch.add_argument("--hours", type=int, default=None, help="时间窗口，默认取 config.json")
+    p_fetch.add_argument("--hours", type=int, default=None, help="时间窗口，默认取 config.json（默认 28 小时）")
     p_fetch.add_argument("--workers", type=int, default=8, help="并发数，默认 8")
+    p_fetch.add_argument("--dedupe-days", dest="dedupe_days", type=int, default=None,
+                         help="跨天去重天数，默认取 config.json（2 天，0 表示关闭）")
+    p_fetch.add_argument("--no-catchup", dest="no_catchup", action="store_true",
+                         help="跳过抓取后的补抓检查（检查前几天是否缺档）")
     p_fetch.set_defaults(func=cmd_fetch)
+    p_catch = sub.add_parser("catchup", help="检查前几天存档，缺档/异常时用更长窗口补抓")
+    p_catch.add_argument("--days", type=int, default=2, help="检查最近几天，默认 2")
+    p_catch.add_argument("--dry-run", dest="dry_run", action="store_true", help="只检查不抓取")
+    p_catch.set_defaults(func=cmd_catchup)
     p_feeds = sub.add_parser("feeds", help="查看源列表")
     p_feeds.set_defaults(func=cmd_feeds)
     p_time = sub.add_parser("set-time", help="修改每日执行时间（自动同步本地抓取任务）")
